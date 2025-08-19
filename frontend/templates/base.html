@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>{% block title %}财务系统{% endblock %}</title>
+    
+    <!-- 引入 Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- 引入 Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <!-- 自定义样式 -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-light custom-navbar fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('main.index') }}">
+                <i class="bi bi-cash-coin me-2"></i>财务管理系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link {{ 'active' if request.path == url_for('main.index') }}" href="{{ url_for('main.index') }}">
+                            <i class="bi bi-house-door me-1"></i>首页
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ 'active' if 'incomes' in request.path }}" href="{{ url_for('main.list_incomes') }}">
+                            <i class="bi bi-currency-exchange me-1"></i>收入管理
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ 'active' if 'expenses' in request.path }}" href="{{ url_for('main.list_expenses') }}">
+                            <i class="bi bi-credit-card me-1"></i>支出管理
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ 'active' if 'report' in request.path }}" href="{{ url_for('main.report') }}">
+                            <i class="bi bi-bar-chart-line me-1"></i>报表
+                        </a>
+                    </li>
+                    <!-- 添加付款计划表菜单项 -->
+                    <li class="nav-item">
+                        <a class="nav-link {{ 'active' if 'payment_plans' in request.path }}" 
+                        href="{{ url_for('main.payment_plans') }}">
+                            <i class="bi bi-calendar-check me-1"></i>付款计划表
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ 'active' if 'company_account' in request.path }}" href="{{ url_for('main.list_company_accounts') }}">
+                            <i class="bi bi-building me-1"></i>公司账户管理
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ 'active' if request.path == url_for('main.settings') }}" href="{{ url_for('main.settings') }}">
+                            <i class="bi bi-gear me-1"></i>设置
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container-fluid">
+        <div class="row">
+            <!-- 左侧公司账户列表 -->
+            <div class="sidebar-container d-none d-md-block">
+                <h5 class="account-header">
+                    <i class="bi bi-building me-2"></i>公司账户
+                    
+                </h5>
+                
+                <div class="account-list-scrollable">
+                    {% for account in company_accounts %}
+                    <div class="account-card {{ 'active' if selected_company_account and account.id == selected_company_account.id }}" 
+                        data-id="{{ account.id }}">  <!-- 将 data-id 移到卡片根元素 -->
+                        <div class="account-content">
+                            <div class="account-name">
+                                <a href="#" class="select-account text-decoration-none text-dark">
+                                    {{ account.name }}
+                                </a>
+                            </div>
+                            <div class="account-number">
+                                <i class="bi bi-credit-card me-1"></i>账号: {{ account.account_number }}
+                            </div>
+                            
+                            <div class="account-balance {{ 'negative' if account.current_balance() < 0 }}">
+                                <i class="bi bi-wallet2 me-1"></i>余额: {{ account.current_balance() | round(2) }} 元
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-3 text-muted">
+                        <i class="bi bi-info-circle me-1"></i>暂无公司账户
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <a href="{{ url_for('main.add_company_account') }}" class="add-account-btn">
+                    <i class="bi bi-plus-circle"></i> 添加新账户
+                </a>
+            </div>
+
+            <!-- 主内容区域 -->
+            <main class="main-content">
+                <div class="container mt-4">
+                    <!-- 闪现消息 -->
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+                    
+                    {% block content %}{% endblock %}
+                    {% block scripts %}{% endblock %}
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <!-- 账户切换模态框 -->
+    <div class="modal fade" id="accountSwitchModal" tabindex="-1" aria-labelledby="accountSwitchModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="accountSwitchModalLabel">选择公司账户</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form method="POST" action="{{ url_for('main.select_company_account') }}">
+                        <div class="mb-3">
+                            <select class="form-select" id="company_account" name="company_account_id" required>
+                                <option value="" disabled selected>-- 请选择账户 --</option>
+                                {% for account in company_accounts %}
+                                    <option value="{{ account.id }}">
+                                        {{ account.name }} ({{ account.account_number }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <input type="hidden" name="current_url" value="{{ request.url }}">
+                        <button type="submit" class="btn btn-primary w-100">确认选择</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 页脚 -->
+    <footer class="bg-light py-4 mt-5">
+        <div class="container text-center">
+            <p>&copy; 2025 财务管理系统 | 版权所有</p>
+        </div>
+    </footer>
+    
+    <!-- 引入 Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- 自定义 JavaScript -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 账户选择功能
+            document.querySelectorAll('.account-card').forEach(card => {
+                card.addEventListener('click', function(e) {
+                    // 忽略卡片内部链接的默认行为，但仍然触发卡片点击事件
+                    if (e.target.tagName === 'A') {
+                        e.preventDefault();
+                    }
+                    
+                    const accountId = this.getAttribute('data-id');
+                    if (!accountId) return;
+                    
+                    // 创建表单并提交
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = "{{ url_for('main.select_company_account') }}";
+
+                    // 添加账户ID
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'company_account_id';
+                    input.value = accountId;
+                    form.appendChild(input);
+
+                    // 添加当前页面URL（关键）
+                    const currentUrlInput = document.createElement('input');
+                    currentUrlInput.type = 'hidden';
+                    currentUrlInput.name = 'current_url';
+                    currentUrlInput.value = window.location.href; // 获取当前页面URL
+                    form.appendChild(currentUrlInput);
+
+                    document.body.appendChild(form);
+                    form.submit();
+                });
+            });
+            
+            // 初始化模态框
+            var accountModal = new bootstrap.Modal(document.getElementById('accountSwitchModal'));
+        });
+    </script>
+</body>
+</html>

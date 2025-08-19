@@ -1,0 +1,304 @@
+<!-- financial-manager/frontend/templates/index.html -->
+{% extends 'base.html' %}
+
+{% block title %}财务概览{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="mb-4">财务概览</h1>
+
+    <!-- 未选择账户时显示提示和选择按钮 -->
+    {% if not session.get('selected_company_account_id') %}
+    <div class="alert alert-info d-flex align-items-center justify-content-between" role="alert">
+        <div>
+            请先选择公司账户以查看财务数据
+        </div>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#accountSwitchModal">
+            <i class="bi bi-building"></i> 选择公司账户
+        </button>
+    </div>
+    {% endif %}
+
+    <!-- 只有选择了公司账户后才显示其他内容 -->
+    {% if session.get('selected_company_account_id') %}
+        <!-- 显示当前选择的账户 -->
+        <div class="alert alert-success d-flex align-items-center justify-content-between">
+            <div>
+                <i class="bi bi-building me-2"></i>
+                当前公司账户: <strong>{{ selected_company_account.name }}</strong>
+                ({{ selected_company_account.account_number }})
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#accountSwitchModal">
+                <i class="bi bi-arrow-repeat"></i> 切换账户
+            </button>
+        </div>
+
+    
+        <div class="row mb-4">
+            <!-- 收入卡片 -->
+            <div class="col-md-4">
+                <div class="card text-white bg-success mb-3">
+                    <div class="card-header">总收入</div>
+                    <div class="card-body">
+                        <h5 class="card-title">{{ total_income | round(2) }} 元</h5>
+                        <p class="card-text">{{ income_count }} 条收入记录</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 支出卡片 -->
+            <div class="col-md-4">
+                <div class="card text-white bg-danger mb-3">
+                    <div class="card-header">总支出</div>
+                    <div class="card-body">
+                        <h5 class="card-title">{{ total_expense | round(2) }} 元</h5>
+                        <p class="card-text">{{ expense_count }} 条支出记录</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 结余卡片 -->
+            <div class="col-md-4">
+                <div class="card text-white {{ 'bg-primary' if balance >= 0 else 'bg-warning' }} mb-3">
+                    <div class="card-header">当前结余</div>
+                    <div class="card-body">
+                        <h5 class="card-title">{{ balance | round(2) }} 元</h5>
+                        <p class="card-text">
+                            {% if balance >= 10000 %}
+                            <span class="badge bg-success">财务状况良好</span>
+                            {% else %}
+                            <span class="badge bg-danger">财务赤字</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 快速操作按钮 -->
+        <div class="d-grid gap-2 d-md-flex justify-content-md-center mb-4">
+            {% if current_user.can_edit_income() %}
+            <a href="{{ url_for('main.add_income') }}" class="btn btn-success me-md-2">
+                <i class="bi bi-plus-circle"></i> 添加收入
+            </a>
+            {% endif %}
+            
+            {% if current_user.can_edit_expense() %}
+            <a href="{{ url_for('main.add_expense') }}" class="btn btn-danger me-md-2">
+                <i class="bi bi-dash-circle"></i> 添加支出
+            </a>
+            {% endif %}
+            
+            <a href="{{ url_for('main.report') }}" class="btn btn-info">
+                <i class="bi bi-bar-chart-line"></i> 查看当前公司账户报表
+            </a>
+            <div class="btn-group">
+                <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-file-earmark-excel"></i> 导出所有公司账户报表
+                </button>
+                <ul class="dropdown-menu p-3">
+                    <form action="{{ url_for('main.export_all_reports') }}" method="get" class="row g-2">
+                        <div class="col-12">
+                            <select name="year" class="form-select form-select-sm">
+                                {% for y in range(2020, datetime.now().year + 1) %}
+                                <option value="{{ y }}" {% if y == datetime.now().year %}selected{% endif %}>{{ y }}年</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <select name="month" class="form-select form-select-sm">
+                                {% for m in range(1, 13) %}
+                                <option value="{{ m }}" {% if m == datetime.now().month %}selected{% endif %}>{{ m }}月</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-sm btn-success w-100">确认导出</button>
+                        </div>
+                    </form>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- 最近活动 -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>最近收入</span>
+                        <a href="{{ url_for('main.list_incomes') }}" class="btn btn-sm btn-outline-success">查看全部</a>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group">
+                            {% for income in recent_incomes %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-0">{{ income.summary }}</h6>
+                                    <small class="text-muted">{{ income.date.strftime('%Y-%m-%d') }}</small>
+                                </div>
+                                <span class="badge bg-success rounded-pill">{{ income.amount | round(2) }} 元</span>
+                            </li>
+                            {% else %}
+                            <li class="list-group-item text-center text-muted">
+                                暂无收入记录
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>最近支出</span>
+                        <a href="{{ url_for('main.list_expenses') }}" class="btn btn-sm btn-outline-danger">查看全部</a>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group">
+                            {% for expense in recent_expenses %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-0">{{ expense.project_or_category }}</h6>
+                                    <small class="text-muted">{{ expense.date.strftime('%Y-%m-%d') }}</small>
+                                </div>
+                                <span class="badge bg-danger rounded-pill">{{ expense.amount | round(2) }} 元</span>
+                            </li>
+                            {% else %}
+                            <li class="list-group-item text-center text-muted">
+                                暂无支出记录
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+    
+    <!-- 所有公司账户余额表格 -->
+    {% if account_balances %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card accounts-balance"> <!-- 添加accounts-balance类 -->
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">所有公司账户余额</h5>
+                    <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" 
+                            data-bs-target="#accountsBalanceCollapse" aria-expanded="true" 
+                            aria-controls="accountsBalanceCollapse">
+                        展开/收起
+                    </button>
+                </div>
+                <div class="collapse show" id="accountsBalanceCollapse">
+                    <div class="card-body p-0">
+                        <div class="container-fluid">
+                            <div class="row">
+                                {% for account in account_balances %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="card h-100 account-card-home" data-id="{{ account.id }}"> <!-- 添加卡片根元素的data-id和自定义类 -->
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 class="card-title mb-1">
+                                                        <!-- 移除原有a标签的点击事件，保留文字显示 -->
+                                                        <span class="text-decoration-none" style="color: inherit;">{{ account.name }}</span>
+                                                    </h6>
+                                                    <p class="card-text text-muted small mb-0">
+                                                        账号: {{ account.account_number }}
+                                                        {% if account.bank_name %}<br>银行: {{ account.bank_name }}{% endif %}
+                                                    </p>
+                                                </div>
+                                                <span class="fw-bold {{ 'text-success' if account.balance >= 0 else 'text-danger' }}">
+                                                    {{ account.balance | round(2) }} 元
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <!-- 总计行 -->
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="accounts-total alert alert-primary text-end fw-bold mb-0 py-2"> <!-- 添加accounts-total类 -->
+                                        总计：{{ account_balances | sum(attribute='balance') | round(2) }} 元
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 添加 Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<style>
+    .card {
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s;
+    }
+    .card:hover {
+        transform: translateY(-5px);
+    }
+    .badge.rounded-pill {
+        font-size: 0.9rem;
+    }
+    /* 账户余额表格样式 */
+    .table th {
+        position: sticky;
+        top: 0;
+        background-color: #f8f9fa;
+        z-index: 10;
+    }
+    .select-account {
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .select-account:hover {
+        text-decoration: underline;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 账户选择功能
+    document.querySelectorAll('.account-card-home').forEach(card => {
+        card.addEventListener('click', function(e) {
+            // 阻止事件冒泡避免冲突
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const accountId = this.getAttribute('data-id');
+            if (!accountId) return;
+            
+            // 创建表单并提交
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = "{{ url_for('main.select_company_account') }}";
+
+            // 添加账户ID
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'company_account_id';
+            input.value = accountId;
+            form.appendChild(input);
+
+            // 添加当前页面URL（关键）
+            const currentUrlInput = document.createElement('input');
+            currentUrlInput.type = 'hidden';
+            currentUrlInput.name = 'current_url';
+            currentUrlInput.value = window.location.href; // 获取当前页面URL
+            form.appendChild(currentUrlInput);
+
+            document.body.appendChild(form);
+            form.submit();
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <h1>编辑支出记录</h1>
+    <form method="POST">
+        {{ form.hidden_tag() }}
+        
+        <!-- 金额字段 -->
+        <div class="mb-3">
+            {{ form.amount.label(class="form-label") }}
+            {{ form.amount(class="form-control") }}
+            {% if form.amount.errors %}
+                <div class="text-danger">
+                    {% for error in form.amount.errors %}
+                        <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            <!-- 余额提示 -->
+            <div class="mt-2">
+                <small class="text-muted">
+                    当前账户余额: 
+                    <span class="{{ 'text-success' if current_balance >= 0 else 'text-danger' }}">
+                        {{ current_balance | round(2) }}元
+                    </span>
+                </small>
+            </div>
+        </div>
+        
+        <!-- 日期字段 -->
+        <div class="mb-3">
+            {{ form.date.label(class="form-label") }}
+            {{ form.date(class="form-control", type="date") }}  <!-- 确保使用date类型 -->
+            {% if form.date.errors %}
+                <div class="text-danger">
+                    {% for error in form.date.errors %}
+                        <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- 负责人字段 -->
+        <div class="mb-3">
+            {{ form.responsible_person.label(class="form-label") }}
+            {{ form.responsible_person(class="form-control") }}
+            {% if form.responsible_person.errors %}
+                <div class="text-danger">
+                    {% for error in form.responsible_person.errors %}
+                        <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- 项目/分类字段 -->
+        <div class="mb-3">
+            {{ form.project_or_category.label(class="form-label") }}
+            {{ form.project_or_category(class="form-control") }}
+            {% if form.project_or_category.errors %}
+                <div class="text-danger">
+                    {% for error in form.project_or_category.errors %}
+                        <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- 摘要字段 -->
+        <div class="mb-3">
+            {{ form.summary.label(class="form-label") }}
+            {{ form.summary(class="form-control") }}
+            {% if form.summary.errors %}
+                <div class="text-danger">
+                    {% for error in form.summary.errors %}
+                        <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- 备注字段 -->
+        <div class="mb-3">
+            {{ form.remark.label(class="form-label") }}
+            {{ form.remark(class="form-control") }}
+            {% if form.remark.errors %}
+                <div class="text-danger">
+                    {% for error in form.remark.errors %}
+                        <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <button type="submit" class="btn btn-primary">保存修改</button>
+    </form>
+    <a href="{{ url_for('main.list_expenses') }}" class="btn btn-secondary mt-3">返回支出列表</a>
+{% endblock %}

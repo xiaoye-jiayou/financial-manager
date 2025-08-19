@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <h2>编辑公司账户</h2>
+    <form method="POST">
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+            {{ form.name.label(class="form-label") }}
+            {{ form.name(class="form-control") }}
+        </div>
+        <div class="mb-3">
+            {{ form.account_number.label(class="form-label") }}
+            {{ form.account_number(class="form-control") }}
+        </div>
+        <div class="mb-3">
+            {{ form.bank_name.label(class="form-label") }}
+            {{ form.bank_name(class="form-control") }}
+        </div>
+        <button type="submit" class="btn btn-primary">保存</button>
+        <a href="{{ url_for('main.list_company_accounts') }}" class="btn btn-secondary">取消</a>
+    </form>
+</div>
+{% endblock %}

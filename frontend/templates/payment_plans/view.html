@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}
+付款计划详情
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>付款计划详情</h2>
+    
+    <div class="card">
+        <div class="card-header">
+            <h4>{{ payment_plan.payment_item }}</h4>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>日期：</strong> {{ payment_plan.date.strftime('%Y-%m-%d') }}</p>
+                    <p><strong>申请人：</strong> {{ payment_plan.applicant }}</p>
+                    <p><strong>收款人：</strong> {{ payment_plan.payee }}</p>
+                    <p><strong>付款账户：</strong> {{ payment_plan.company_account.name }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>申请金额：</strong> ¥{{ payment_plan.apply_amount }}</p>
+                    <p><strong>已付款：</strong> ¥{{ payment_plan.paid_amount }}</p>
+                    <p><strong>剩余未付款：</strong> ¥{{ payment_plan.remaining_amount }}</p>
+                    <p><strong>状态：</strong>
+                        {% if payment_plan.status == 'paid' %}
+                            <span class="badge bg-success">已支付</span>
+                        {% elif payment_plan.status == 'pending' %}
+                            <span class="badge bg-warning">待支付</span>
+                        {% else %}
+                            <span class="badge bg-secondary">未支付</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <h5>借款原因</h5>
+                <p>{{ payment_plan.loan_reason }}</p>
+            </div>
+            
+            {% if payment_plan.payment_time %}
+            <div class="mt-3">
+                <p><strong>付款时间：</strong> {{ payment_plan.payment_time }}</p>
+            </div>
+            {% endif %}
+        </div>
+        <div class="card-footer">
+            <a href="{{ url_for('main.payment_plans') }}" class="btn btn-secondary">返回列表</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

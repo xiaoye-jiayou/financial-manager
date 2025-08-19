@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}收入列表{% endblock %}
+
+{% block content %}
+    <h1>收入列表</h1>
+    <a href="{{ url_for('main.add_income') }}" class="btn btn-primary mb-3">添加收入</a>
+    
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>收入金额</th>
+                <th>日期</th>
+                <th>归属负责人</th>
+                <th>归属项目/分类</th>
+                <th>摘要概括</th>
+                <th>备注</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for income in incomes.items %}
+                <tr>
+                    <td>{{ (incomes.page - 1) * incomes.per_page + loop.index }}</td>
+                    <td>{{ income.amount }}</td>
+                    <td>{{ income.date }}</td>
+                    <td>{{ income.responsible_person }}</td>
+                    <td>{{ income.project_or_category }}</td>
+                    <td>{{ income.summary }}</td>
+                    <td>{{ income.remark }}</td>
+                    <td>
+                        <a href="{{ url_for('main.edit_income', income_id=income.id) }}" class="btn btn-sm btn-warning">编辑</a>
+                        <form method="POST" action="{{ url_for('main.delete_income', income_id=income.id) }}" style="display: inline;">
+                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('确定要删除这条记录吗？')">删除</button>
+                        </form>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="8">没有收入记录</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <!-- 分页控件 -->
+    <nav aria-label="收入分页">
+        <ul class="pagination">
+            {% if incomes.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('main.list_incomes', page=incomes.prev_num) }}">上一页</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">上一页</span>
+                </li>
+            {% endif %}
+            
+            {% for page_num in incomes.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=3) %}
+                {% if page_num %}
+                    {% if incomes.page == page_num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                    {% else %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('main.list_incomes', page=page_num) }}">{{ page_num }}</a>
+                        </li>
+                    {% endif %}
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if incomes.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('main.list_incomes', page=incomes.next_num) }}">下一页</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">下一页</span>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+{% endblock %}

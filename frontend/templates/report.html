@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}财务报表{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="mb-4 text-center">{{ selected_company_account.name }}{{ current_date.strftime('%Y年%m月') }}出纳日记账</h1>
+    
+    <div class="alert alert-info text-center">
+        <div><strong>公账：</strong>{{ selected_company_account.name }} <strong>账号：</strong> {{ selected_company_account.account_number }} <strong>银行：</strong>{{ selected_company_account.bank_name }}</div>
+    </div>
+    
+    <div class="d-flex justify-content-between mb-4">
+        <div>
+            <a href="{{ url_for('main.export_report') }}?year={{ current_year }}&month={{ current_month }}&t={{ now().timestamp() }}" 
+            class="btn btn-success">
+                <i class="bi bi-file-earmark-excel"></i> 导出为Excel
+            </a>
+        </div>
+        <div>
+            <form method="GET" class="row g-2">
+                <div class="col-auto">
+                    <select name="year" class="form-select">
+                        {% for y in years %}
+                        <option value="{{ y }}" {% if y == current_year %}selected{% endif %}>{{ y }}年</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <select name="month" class="form-select">
+                        {% for m in range(1,13) %}
+                        <option value="{{ m }}" {% if m == current_month %}selected{% endif %}>{{ m }}月</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">筛选</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered text-center" style="font-size: 14px;">
+            <thead>
+                <tr class="table-secondary">
+                    <th>序号</th>
+                    <th>日期</th>
+                    <th>归属负责人</th>
+                    <th>归属项目/分类</th>
+                    <th>摘要描述</th>
+                    <th>收入金额</th>
+                    <th>支出金额</th>
+                    <th>余额</th>
+                    <th>备注</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- 起始余额行 -->
+                <tr>
+                    <td>1</td>
+                    <td>{{ current_date.replace(day=1).strftime('%Y.%m.%d') }}</td>
+                    <td></td>
+                    <td></td>
+                    <td>期初余额：</td>
+                    <td></td>
+                    <td></td>
+                    <td>{{ starting_balance | round(2) }}</td>
+                    <td></td>
+                </tr>
+                                
+                <!-- 数据行 -->
+                {% for record in records %}
+                <tr>
+                    <td>{{ loop.index + 1 }}</td>
+                    <td>{{ record.date.strftime('%Y.%m.%d') }}</td>
+                    <td>{{ record.responsible_person }}</td>
+                    <td>{{ record.project_or_category }}</td>
+                    <td>{{ record.summary }}</td>
+                    <td class="text-success">
+                        {% if record.type == 'income' %}
+                        {{ record.amount | round(2) }}
+                        {% endif %}
+                    </td>
+                    <td class="text-danger">
+                        {% if record.type == 'expense' %}
+                        {{ record.amount | round(2) }}
+                        {% endif %}
+                    </td>
+                    <td>{{ record.balance | round(2) }}</td>
+                    <td>{{ record.remark }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center">无数据</td>
+                </tr>
+                {% endfor %}
+                
+                <!-- 空行填充 -->
+                {% for i in range(5) %}
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="5" class="text-end">本月实际收、发放汇总</td>
+                    <td class="text-success">{{ total_income | round(2) }}</td>
+                    <td class="text-danger">{{ total_expense | round(2) }}</td>
+                    <td>{{ (starting_balance + total_income - total_expense) | round(2) }}</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="5" class="text-end">收入总额 / 支出总额 / 余额</td>
+                    <td class="text-success">{{ total_income | round(2) }}</td>
+                    <td class="text-danger">{{ total_expense | round(2) }}</td>
+                    <td>{{ (starting_balance + total_income - total_expense) | round(2) }}</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<style>
+    .table th, .table td {
+        vertical-align: middle;
+        padding: 8px;
+    }
+    .table thead th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+    .table-bordered {
+        border: 1px solid #dee2e6;
+    }
+    .table-bordered th,
+    .table-bordered td {
+        border: 1px solid #dee2e6;
+    }
+    .alert-info {
+        background-color: #d1ecf1;
+        border-color: #bee5eb;
+        color: #0c5460;
+    }
+</style>
+{% endblock %}

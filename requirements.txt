@@ -1,0 +1,15 @@
+flask
+flask-sqlalchemy
+flask-migrate
+flask-login
+flask-wtf
+python-dotenv
+pymysql
+email_validator
+matplotlib
+pandas
+openpyxl
+werkzeug
+pyinstaller
+PyQt5
+PyQtWebEngine

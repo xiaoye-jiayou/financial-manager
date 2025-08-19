@@ -1,0 +1,86 @@
+<!-- income/add.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+    {% if selected_company_account %}
+    <div class="alert alert-info mb-3">
+        <i class="bi bi-building me-2"></i>
+        当前公司账户: <strong>{{ selected_company_account.name }}</strong>
+        ({{ selected_company_account.account_number }})
+    </div>
+    {% endif %}
+    <h1>添加收入</h1>
+    <form method="POST">
+        {{ form.hidden_tag() }}
+       
+       
+        <div class="mb-3">
+            {{ form.amount.label(class="form-label") }}  <!-- 添加金额字段标签 -->
+            {{ form.amount(class="form-control") }}  <!-- 添加金额字段输入框 -->
+            {% if form.amount.errors %}
+                <div class="text-danger">
+                    {% for error in form.amount.errors %}
+                        <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        <div class="mb-3">
+            {{ form.date.label(class="form-label") }}
+            {{ form.date(class="form-control") }}
+            {% if form.date.errors %}
+                <div class="text-danger">
+                    {% for error in form.date.errors %}
+                        <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        <div class="mb-3">
+            {{ form.responsible_person.label(class="form-label") }}
+            {{ form.responsible_person(class="form-control") }}
+            {% if form.responsible_person.errors %}
+                <div class="text-danger">
+                    {% for error in form.responsible_person.errors %}
+                        <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        <div class="mb-3">
+            {{ form.project_or_category.label(class="form-label") }}
+            {{ form.project_or_category(class="form-control") }}
+            {% if form.project_or_category.errors %}
+                <div class="text-danger">
+                    {% for error in form.project_or_category.errors %}
+                        <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        <div class="mb-3">
+            {{ form.summary.label(class="form-label") }}
+            {{ form.summary(class="form-control") }}
+            {% if form.summary.errors %}
+                <div class="text-danger">
+                    {% for error in form.summary.errors %}
+                        <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        <div class="mb-3">
+            {{ form.remark.label(class="form-label") }}
+            {{ form.remark(class="form-control") }}
+            {% if form.remark.errors %}
+                <div class="text-danger">
+                    {% for error in form.remark.errors %}
+                        <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        <button type="submit" class="btn btn-primary">提交</button>
+    </form>
+    <a href="{{ url_for('main.list_incomes') }}" class="btn btn-secondary mt-3">返回收入列表</a>
+{% endblock %}
